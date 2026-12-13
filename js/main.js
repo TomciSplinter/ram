@@ -403,6 +403,7 @@
   // he is waiting on the forecourt, she hands it over, and his day begins.
   var FLY_T = 9.6, intro = (reduce || window.__POG_TEST) ? 1 : 0, introPhase = 0, introK = 0, introHold = 0, introWalk = false, introBlend = 0, introFast = false, handT = 0;
   var IC = { t: new T.Vector3(), az: 250, el: 50, dist: 430, dof: 40 };
+  var RED_FOG = new T.Color(0xc8302a), RED_SKY = new T.Color(0x7c2626);
   var MEET = { x: 100.3, z: -5.6 }, GUEST_MEET = { x: 100.1, z: -6.68 }, GUEST_STAY = { x: 103.7, z: -5.0, yaw: -0.64 };
   world.colliders.push({ ax: GUEST_STAY.x, az: GUEST_STAY.z, bx: GUEST_STAY.x, bz: GUEST_STAY.z, r: 0.26 });
   function waitPose(p) {                               // both hands in his pockets, watching her come in
@@ -477,6 +478,10 @@
       ik = PW.smoother(introBlend);
       var zf = clamp((sm.dist - 30) / 260, 0, 1);
       env.fogD *= lerp(1, 0.1, Math.sqrt(zf)); env.haze *= lerp(1, 0.3, zf);
+      // a red cast in the haze while the jet is in the air, draining away once it is down
+      var redK = (introPhase === 0 ? smooth(introK * 5) * (1 - 0.55 * smooth((introK - 0.62) / 0.38)) : introPhase < 4 ? 0.45 * Math.max(0, 1 - (introPhase - 1 + (introPhase === 3 ? handT / 2.3 : 0.5)) / 3) : 0) * (1 - ik);
+      env.fog.lerp(RED_FOG, 0.6 * redK); env.hor.lerp(RED_FOG, 0.5 * redK); env.top.lerp(RED_SKY, 0.3 * redK); env.glowCol.lerp(RED_FOG, 0.35 * redK);
+      env.haze *= 1 + 0.5 * redK;
     }
     world.setEnv(env);
     st.night = env.night;
