@@ -339,6 +339,7 @@
   var _vel = new T.Vector3(), _prev = new T.Vector3();
   var lastClock = '', railAt = 0;
 
+  var camHigh = 0;
   var blink = 0, blinkTo = null;        // a short dip to black while he is carried somewhere far away
   function arrive(c) {
     if (c.spotObj) pog.snapInto(c.spotObj);
@@ -351,7 +352,7 @@
     if (roam && !instant) return;
     var far = Math.hypot(pog.root.position.x - c.home.x, pog.root.position.z - c.home.z) > 9;
     if (instant) { arrive(c); blinkTo = null; }
-    else if (far) blinkTo = c;
+    else if (far) { if (camHigh > 16) arrive(c); else blinkTo = c; }
     else if (c.spotObj) pog.goToSpot(c.spotObj);
     else pog.release();
   }
@@ -483,6 +484,7 @@
       env.fog.lerp(RED_FOG, 0.6 * redK); env.hor.lerp(RED_FOG, 0.5 * redK); env.top.lerp(RED_SKY, 0.3 * redK); env.glowCol.lerp(RED_FOG, 0.35 * redK);
       env.haze *= 1 + 0.5 * redK;
     }
+    if (intro >= 1 && !roam) { var up = smooth((camHigh - 9) / 22); env.fogD *= lerp(1, 0.3, up); env.haze *= lerp(1, 0.55, up); }
     world.setEnv(env);
     st.night = env.night;
     var mins = lerp(a.clock, b.clock, e);
@@ -531,13 +533,14 @@
     // camera: blended shot, nudged to keep Pog in frame when he is away from his spot
     var portrait = clamp((1 - aspect) / 0.55, 0, 1);
     var ca = a.cam, cb = b.cam;
-    _t.copy(a.target).lerp(b.target, e);
+    var span = a.home.distanceTo(b.home), longHop = smooth((span - 8) / 5);
+    _t.copy(a.target).lerp(b.target, lerp(e, smooth((e - 0.2) / 0.6), longHop));
     _home.copy(cur.home);
     var follow = lerp(ca.follow, cb.follow, e);
     var settled = (pog.spot && pog.spot === cur.spotObj) ? PW.smoother(pog.w) : 0;
     var track = cur.spotObj && cur.spotObj.track ? 1 : 0;
     // only chase him while the shot is (nearly) on his chapter
-    var span = a.home.distanceTo(b.home), onCh = cur === a ? 1 - e : (cur === b ? e : 0);
+    var onCh = cur === a ? 1 - e : (cur === b ? e : 0);
     var chase = span > 14 ? smooth((onCh - 0.55) / 0.4) : 1;
     _off.copy(pog.root.position).sub(_home).multiplyScalar(follow * (1 - settled * (1 - track)) * chase);
     if (_off.lengthSq() > 900) _off.setLength(30);
@@ -555,10 +558,14 @@
     el += away * lerp(ca.ce === undefined ? 20 : ca.ce, cb.ce === undefined ? 20 : cb.ce, e);
     dist += away * lerp(ca.cd === undefined ? 4.5 : ca.cd, cb.cd === undefined ? 4.5 : cb.cd, e);
     // long hops between places: rise and pull back so the valley passes underneath
-    var hop = Math.sin(Math.PI * e) * smooth((span - 8) / 18);
-    el += hop * 18; dist += hop * (9 + span * 0.22);
+    // Between far-apart places the camera climbs clear of every roof and tower, crosses high, and comes down
+    // on the far side. It does the same when a flick of the scroll leaves it a long way from where it should be.
+    var farT = first ? 0 : Math.hypot(sm.target.x - _t.x, sm.target.z - _t.z);
+    var hop = (roam || intro < 1) ? 0 : Math.max(Math.pow(Math.sin(Math.PI * e), 0.45) * longHop, smooth((farT - 5) / 6));
+    var reach = Math.max(farT, span * Math.sin(Math.PI * e) * longHop);
+    el = lerp(el, 60, hop); dist = lerp(dist, clamp(30 + reach * 0.55, 34, 115), hop);
     var fov = lerp(ca.fov, cb.fov, e) + portrait * 5;
-    var dofK = lerp(ca.dofK, cb.dofK, e);
+    var dofK = lerp(lerp(ca.dofK, cb.dofK, e), 40, hop);
     if (rewrap) { sm.az = az + PW.wrapAngle((sm.az - az) * PW.D2R) / PW.D2R; rewrap = false; }
     if (roam) {                                           // third-person: the camera simply stays with him
       _t.copy(pog.root.position); _t.y += 0.75; _off.set(0, 0, 0);
@@ -585,10 +592,13 @@
     if (first || intro < 1) {
       sm.target.copy(_t); sm.follow.copy(_off); sm.az = az; sm.el = el; sm.dist = dist; sm.fov = fov; sm.dofK = dofK;
     } else {
-      sm.target.x = damp(sm.target.x, _t.x, lam, dt); sm.target.y = damp(sm.target.y, _t.y, lam, dt); sm.target.z = damp(sm.target.z, _t.z, lam, dt);
+      var camH = sm.dist * Math.sin(clamp(sm.el, 0, 89) * PW.D2R), high = roam ? 0 : smooth((camH - 5) / 7);
+      var gate = lerp(1, clamp((camH - 10) / 12, 0.02, 1), smooth((farT - 5) / 6) * (roam ? 0 : 1));       // no crossing the town until it is above the roofs
+      camHigh = camH;
+      sm.target.x = damp(sm.target.x, _t.x, lam * gate, dt); sm.target.y = damp(sm.target.y, _t.y, lam, dt); sm.target.z = damp(sm.target.z, _t.z, lam * gate, dt);
       sm.follow.x = damp(sm.follow.x, _off.x, lf, dt); sm.follow.y = damp(sm.follow.y, _off.y, lf, dt); sm.follow.z = damp(sm.follow.z, _off.z, lf, dt);
-      sm.az = damp(sm.az, az, lam, dt); sm.el = damp(sm.el, el, lam, dt);
-      sm.dist = damp(sm.dist, dist, lam, dt); sm.fov = damp(sm.fov, fov, lam, dt); sm.dofK = damp(sm.dofK, dofK, lam, dt);
+      sm.az = damp(sm.az, az, lam * gate, dt); sm.el = damp(sm.el, el, lerp(lam, el > sm.el ? 6.5 : 2.4, high), dt);
+      sm.dist = damp(sm.dist, dist, lerp(lam, dist > sm.dist ? 2.6 : 5.5, high), dt); sm.fov = damp(sm.fov, fov, lam, dt); sm.dofK = damp(sm.dofK, dofK, lam, dt);
     }
     if ((world.fade || 0) > 0.9 || blink > 0.9) sm.follow.copy(_off);
     _t.copy(sm.target).add(sm.follow);
@@ -604,7 +614,6 @@
     PW.dirFromAzEl(azF, Math.min(86, elF + lift), _dir);
     camera.position.copy(_dir).multiplyScalar(distF).add(_t);
     var floor = Math.max(world.groundY(camera.position.x, camera.position.z), world.WATER_Y) + 0.35;
-    floor += hop * 7.5;
     if (camera.position.y < floor) camera.position.y = floor;
     camera.lookAt(_t);
     if (Math.abs(camera.fov - sm.fov) > 0.01) { camera.fov = sm.fov; }
