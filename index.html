@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ram's long day</title>
+<meta name="claude:search" content="Ram's long day is a scroll-driven 3D world about Ram, a sheep-headed gentleman in a tailored dark suit whose curled horns are sticks of computer memory. It opens high above a walled Chinese city on a dry winter plain of worked fields, villages, a railway and a solar farm, while a private jet lands at the airstrip beside the data hall; the camera follows the jet down, a woman in a pink top with long auburn hair and pearls steps off carrying a graphics card, and hands it to Ram, who is waiting on the forecourt. Then it follows his day with the card: seating it in a rack, morning exercises under the city wall, tea in a courtyard, ringing the temple bell with his head, a tiled roof at sunset, a sweet potato by the coals, and sleep. Scroll to move between places; drag to look around, walk, run and hop him, or press Explore to roam. Brush-script neon signs, chapter dots, sound toggle.">
+<meta name="description" content="A long winter day with Ram, a sheep in a suit with memory-stick horns and a graphics card: a scroll-driven felted 3D city where the camera and the daylight move as you scroll, and you can walk him around.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&amp;family=Ma+Shan+Zheng&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  /* One film frame fills the screen; chapters scroll over it.
+     Pixel logo and titles (top left), narrator's line (bottom centre), red seals for the Chinese marks. */
+  --card:#f5f5f0;      /* logo white */
+  --subtitle:#f6d982;  /* narrator yellow */
+  --ink:#0b0b0b;       /* pixel outline black */
+  --seal:#c8503c;      /* seal red, from the logo */
+  --beam:#cfe0ff;      /* focus rings */
+  --pixel:"Pixelify Sans","Courier New",ui-monospace,monospace;
+  --han:"DotGothic16","PingFang TC","Noto Sans TC","Microsoft JhengHei","Heiti TC",sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--card);font-family:var(--pixel);font-weight:500;overflow:hidden;-webkit-text-size-adjust:100%}
+
+#stage{position:relative;height:100%;overflow:hidden;background:#e9c9ad}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(11,11,11,.3),rgba(11,11,11,0) 26%,rgba(11,11,11,0) 60%,rgba(11,11,11,.42))}
+
+#scroller{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;container-type:size;-webkit-user-select:none;user-select:none;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;-webkit-tap-highlight-color:transparent}
+#scroller::-webkit-scrollbar{display:none}
+#scroller{touch-action:pan-y;cursor:grab}
+#scroller:active{cursor:grabbing}
+.btns{display:flex;gap:10px}
+html.roam #scroller{overflow:hidden;touch-action:none}
+html.roam #scroller>*{opacity:0;pointer-events:none}
+html.roam #cue,html.roam #rail{display:none}
+#tip{display:none;position:absolute;left:0;right:0;top:58px;margin:0;padding:0 clamp(20px,5.5vw,72px);text-align:center;pointer-events:none}
+html.roam #tip{display:block}
+#tip{max-width:none;box-sizing:border-box;font-size:1rem}
+#jump{display:none;position:absolute;left:18px;bottom:40px;width:60px;height:60px;padding:0;border:3px solid var(--ink);border-radius:0;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--ink);font-size:1rem;text-shadow:none}
+html.touch #jump{display:block}
+html.no-gl #jump,html.no-gl #tip{display:none}
+#scroller:focus-visible{outline:2px solid var(--beam);outline-offset:-4px}
+
+.chapter{box-sizing:border-box;min-height:100vh;min-height:100cqh;display:flex;flex-direction:column;justify-content:space-between;gap:24px;
+  padding:clamp(64px,11vh,104px) clamp(20px,5.5vw,72px) clamp(40px,8vh,72px);
+  padding:clamp(64px,11cqh,104px) clamp(20px,5.5cqw,72px) clamp(40px,8cqh,72px)}
+html.touch .chapter{padding-bottom:136px}
+
+/* pixel lettering: a one-step black outline with a drop to the lower right, like the logo */
+.px{text-shadow:-.05em 0 var(--ink),.05em 0 var(--ink),0 -.05em var(--ink),0 .05em var(--ink),-.05em -.05em var(--ink),.05em -.05em var(--ink),-.05em .05em var(--ink),.05em .05em var(--ink),.1em .1em 0 var(--ink),.13em .08em 0 var(--ink),.08em .13em 0 var(--ink)}
+h1,h2{margin:0;font-weight:700}
+h1{line-height:0}
+.logo{display:block;width:92vw;width:clamp(230px,min(92cqw,(100cqh - 430px) * 2.59),720px);max-width:100%;height:auto;overflow:visible}
+.han{font-family:var(--han)}
+h2{font-size:clamp(2.3rem,10.4vw,5.4rem);font-size:clamp(2.3rem,10.4cqw,5.4rem);line-height:1;letter-spacing:.01em;text-wrap:balance}
+.lead{text-shadow:-1.5px 0 var(--ink),1.5px 0 var(--ink),0 -1.5px var(--ink),0 1.5px var(--ink),-1.5px -1.5px var(--ink),1.5px -1.5px var(--ink),-1.5px 1.5px var(--ink),1.5px 1.5px var(--ink),3px 3px 0 var(--ink);margin:0 0 .9em;font-size:clamp(1rem,4.2vw,1.35rem);font-size:clamp(1rem,4.2cqw,1.35rem);line-height:1.2}
+.sub{align-self:center;max-width:27ch;margin:0;text-align:center;text-wrap:balance;font-size:clamp(1.12rem,4.7vw,1.6rem);font-size:clamp(1.12rem,4.7cqw,1.6rem);line-height:1.22;color:var(--subtitle);
+  text-shadow:-1.5px 0 var(--ink),1.5px 0 var(--ink),0 -1.5px var(--ink),0 1.5px var(--ink),-1.5px -1.5px var(--ink),1.5px -1.5px var(--ink),-1.5px 1.5px var(--ink),1.5px 1.5px var(--ink),3px 3px 0 var(--ink)}
+.hints{max-width:40ch}
+.hints span{display:block}
+html.tight #cue{display:none}
+#keys{display:none;position:absolute;left:clamp(20px,5.5vw,72px);bottom:24px;align-items:flex-end;gap:16px;pointer-events:none;transition:opacity .6s}
+html:not(.touch) #keys{display:flex}
+html.moved #keys,html.roam #keys{opacity:0}
+html.no-gl #keys{display:none}
+.kc{display:grid;grid-template-columns:repeat(3,36px);grid-auto-rows:36px;gap:6px}
+.kc b{display:grid;place-items:center;background:var(--card);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-size:1.05rem;font-weight:700;text-shadow:none;animation:tapkey 3.6s steps(1) infinite}
+.kc b:nth-of-type(2){animation-delay:.9s}
+.kc b:nth-of-type(3){animation-delay:1.8s}
+.kc b:nth-of-type(4){animation-delay:2.7s}
+@keyframes tapkey{0%{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);background:var(--subtitle)}14%,100%{transform:none;box-shadow:3px 3px 0 var(--ink);background:var(--card)}}
+#keys span{font-size:1.55rem;line-height:1.15;color:var(--subtitle);padding-bottom:3px}
+#keys small{display:block;margin-top:.25em;font-size:.72em;color:var(--card)}
+@media (prefers-reduced-motion:reduce){.kc b{animation:none}}
+.hints span+span{margin-top:.35em;color:var(--card)}
+.end{display:flex;flex-direction:column;align-items:center;gap:18px}
+
+/* red seals */
+.seal{display:inline-block;width:1.16em;height:1.16em;line-height:1.16em;text-align:center;font-family:var(--han);font-weight:400;color:var(--card);background:var(--seal);
+  text-shadow:none;box-shadow:0 0 0 .1em var(--ink),.17em .17em 0 .1em var(--ink);transform:rotate(-4.4deg)}
+h2 .seal{font-size:.46em;margin-left:.5em;vertical-align:top;position:relative;top:-.35em}
+
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--beam);outline-offset:3px}
+#again{min-height:46px;padding:9px 20px;border:3px solid var(--ink);border-radius:0;background:var(--card);color:var(--ink);font-size:1.12rem;font-weight:700;box-shadow:4px 4px 0 var(--ink)}
+#again:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:12px clamp(20px,5.5vw,72px);pointer-events:none;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.time{display:flex;align-items:center;gap:.7em;text-shadow:-1.5px 0 var(--ink),1.5px 0 var(--ink),0 -1.5px var(--ink),0 1.5px var(--ink),2.5px 2.5px 0 var(--ink)}
+.time .seal{font-size:.95em}
+#sound,#roam{pointer-events:auto;min-height:36px;padding:5px 12px;border:2px solid var(--ink);border-radius:0;background:rgba(11,11,11,.38);box-shadow:3px 3px 0 var(--ink)}
+#sound[aria-pressed="true"],#roam[aria-pressed="true"]{background:var(--card);color:var(--ink)}
+
+/* the scroll cue: it bounces at the first screen until the visitor scrolls */
+#cue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 10px;border:0;background:none;
+  font-size:1.9rem;font-weight:700;letter-spacing:.05em;color:var(--subtitle);white-space:nowrap;transition:opacity .35s}
+#cue svg{width:54px;height:auto;overflow:visible;filter:drop-shadow(3px 3px 0 #0b0b0b);animation:nudge .8s steps(3,jump-none) infinite alternate}
+#cue.gone{opacity:0;pointer-events:none}
+#morning{padding-bottom:158px}
+html.touch #cue{left:auto;right:10px;bottom:24px;transform:none;font-size:1.4rem;gap:8px}
+html.touch #cue svg{width:44px}
+#cue b{font-weight:inherit}
+html.touch #cue b{display:none}
+html.touch #morning{padding-bottom:136px}
+@keyframes nudge{from{transform:translateY(-4px)}to{transform:translateY(9px)}}
+
+/* chapter dots down the right edge */
+#rail{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
+#rail button{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center}
+#rail button::before{content:"";width:8px;height:8px;background:var(--card);box-shadow:0 0 0 2px var(--ink);transition:transform .2s,background .2s}
+#rail button[aria-current="true"]::before{background:var(--seal);transform:scale(1.55) rotate(-4.4deg)}
+
+#stick{position:absolute;left:50%;bottom:22px;width:94px;height:94px;margin-left:-47px;border-radius:50%;box-sizing:border-box;
+  border:2px solid rgba(245,245,240,.6);background:rgba(11,11,11,.26);touch-action:none;display:none;align-items:center;justify-content:center}
+html.touch #stick{display:flex}
+#knob{width:36px;height:36px;background:var(--card);border:3px solid var(--ink);box-sizing:border-box;box-shadow:3px 3px 0 var(--ink);pointer-events:none}
+#stick.held{border-color:var(--card)}
+
+.note{position:absolute;left:0;right:0;top:50%;margin:-.7em 0 0;padding:0 24px;text-align:center;font-size:1.15rem;color:var(--ink)}
+@media (orientation:landscape) and (max-height:540px){
+  #jump{left:122px;bottom:24px;width:52px;height:52px}
+  #tip{top:44px;font-size:.85rem}
+  .chapter{padding-top:52px}
+  html.touch .chapter{padding-bottom:26px}
+  #stick{left:22px;bottom:18px;margin-left:0;width:84px;height:84px}
+  .logo{width:min(38vw,330px);width:min(38cqw,330px)}
+  .lead{margin-bottom:.4em}
+  .sub{font-size:1.05rem}
+  h2{font-size:clamp(2rem,13vh,3.2rem);font-size:clamp(2rem,13cqh,3.2rem)}
+  #cue{bottom:4px;font-size:1.25rem;gap:6px}
+  #cue svg{width:32px}
+  #morning{padding-bottom:86px}
+  html.touch #morning{padding-bottom:26px}
+  html.touch #cue{font-size:1.2rem;bottom:10px}
+}
+html.no-gl #stage{background:var(--ink)}
+html.no-gl .note{color:var(--card)}
+html.no-gl #stick,html.no-gl .scrim,html.no-gl .hud,html.no-gl .hints,html.no-gl #cue,html.no-gl #rail{display:none}
+[hidden]{display:none!important}
+
+/* ---- identity: night-city signage. Didone italics for the Latin, brush characters lit like neon tubes ---- */
+:root{--paper:#f3ede2;--ink:#0c0a0b;--neon:#ff4a3a;--jade:#63f2a8;--subtitle:#f3ede2;--card:#f3ede2;
+  --pixel:"Bodoni Moda","Bodoni MT","Didot","Times New Roman",serif;--han:"Ma Shan Zheng","Kaiti SC","STKaiti","KaiTi",serif}
+body{font-weight:500;font-optical-sizing:auto}
+.px,.lead,.sub,.time{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.6)}
+h2{font-style:italic;font-weight:800;letter-spacing:-.015em;font-size:clamp(2.6rem,11.5vw,6rem);font-size:clamp(2.6rem,11.5cqw,6rem)}
+.lead{font-style:italic;font-weight:500;font-size:clamp(1.05rem,4.4vw,1.5rem);font-size:clamp(1.05rem,4.4cqw,1.5rem)}
+.sub{font-style:italic;font-weight:600;font-size:clamp(1.2rem,5vw,1.75rem);font-size:clamp(1.2rem,5cqw,1.75rem);line-height:1.25;color:var(--paper)}
+.hints span+span{font-style:normal;font-weight:500;font-size:.86em;opacity:.92}
+.seal{width:auto;height:auto;line-height:1;background:none;box-shadow:none;transform:none;color:#ffe1da;font-family:var(--han);
+  text-shadow:0 0 .05em #fff,0 0 .16em var(--neon),0 0 .45em var(--neon),0 0 1.1em rgba(255,74,58,.75);animation:tube 7s linear infinite}
+h2 .seal{font-size:.94em;margin-left:.2em;top:.05em;vertical-align:baseline;font-style:normal;font-weight:400}
+.time .seal{font-size:1.55em}
+@keyframes tube{0%,90%,100%{opacity:1}91%{opacity:.5}92.5%{opacity:1}94%{opacity:.7}95%{opacity:1}}
+h1.wordmark{display:flex;align-items:flex-start;gap:.05em;line-height:.8;font-size:5.4rem;font-size:clamp(5.2rem,min(36cqw,(100cqh - 430px) * .62),15.5rem)}
+.wordmark .rm{font-style:italic;font-weight:900;letter-spacing:-.045em;color:var(--paper);text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 28px rgba(0,0,0,.5)}
+.wordmark .seal{font-size:.6em;margin-top:-.06em}
+#sound,#roam{border:1px solid rgba(243,237,226,.75);box-shadow:none;background:rgba(12,10,11,.42);padding:5px 14px;font-style:italic;font-weight:600;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#sound[aria-pressed="true"],#roam[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+#again{border:1px solid var(--paper);box-shadow:none;background:var(--paper);color:var(--ink);font-style:italic;font-weight:700}
+#again:active{transform:none;box-shadow:none;opacity:.85}
+#cue{font-style:italic;font-weight:600;font-size:1.35rem;letter-spacing:0;color:var(--paper);gap:6px;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 16px rgba(0,0,0,.6)}
+#cue svg{display:none}
+#cue::after{content:"";width:13px;height:13px;margin-bottom:8px;border-right:2px solid var(--paper);border-bottom:2px solid var(--paper);transform:rotate(45deg);animation:dip 1.4s ease-in-out infinite;filter:drop-shadow(0 1px 2px #000)}
+@keyframes dip{0%,100%{translate:0 0}50%{translate:0 7px}}
+html.touch #cue{font-size:1.15rem}
+#jump,#knob,.kc b{border:1px solid var(--ink);box-shadow:none;border-radius:2px;font-style:italic;text-shadow:none}
+.kc b{animation-name:tapkey2}
+@keyframes tapkey2{0%{background:var(--neon);color:#fff}14%,100%{background:var(--paper);color:var(--ink)}}
+#keys span{color:var(--paper);font-style:italic;font-weight:600}
+#keys small{font-style:normal;opacity:.85}
+@media (max-width:1250px){#keys small{display:none}}
+#tip{font-style:italic;color:var(--paper)}
+#rail button::before{width:7px;height:7px;border-radius:50%;background:transparent;box-shadow:0 0 0 1px var(--paper),0 0 4px rgba(0,0,0,.8)}
+#rail button[aria-current="true"]::before{background:var(--neon);box-shadow:0 0 0 1px var(--neon),0 0 10px var(--neon);transform:scale(1.35)}
+@media (orientation:landscape) and (max-height:540px){h1.wordmark{font-size:clamp(3.4rem,22cqh,6rem)}}
+/* the opening shot: nothing on screen but the land */
+#scroller>*,.hud,#rail,#stick,#jump,#cue{transition:opacity 1.2s}
+html.intro #scroller{overflow:hidden}
+#skip{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font:italic 500 .95rem/1 var(--pixel);letter-spacing:.02em;color:var(--paper);text-shadow:0 1px 10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .8s 1.6s;z-index:6}
+html.ready.intro #skip{opacity:.72}
+html.no-gl #skip{display:none}
+html:not(.intro) #skip{transition:opacity .4s}
+#skip .t{display:none}
+@media (hover:none){#skip .t{display:inline}#skip .c{display:none}}
+html.intro #scroller>*,html.intro .hud,html.intro #cue,html.intro #rail,html.intro #keys,html.intro #stick,html.intro #jump{opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="world" role="img" aria-label="A walled Chinese city on a dry winter plain, seen first from far above: grey tiled roofs, gate towers, a canal, fields, villages and a power station. Ram, a sheep-headed figure in a dark suit with memory-stick horns, carries a graphics card through his day there."></canvas>
+  <div class="scrim"></div>
+
+  <main id="scroller" tabindex="0" aria-label="Ram's day, chapter by chapter">
+    <section class="chapter" id="morning">
+      <div>
+        <p class="lead">one sheep, one graphics card, one long day. with</p>
+        <h1 class="wordmark"><span class="rm">ram</span><span class="seal han" aria-hidden="true">羊</span></h1>
+      </div>
+      <p class="sub hints"><span>Scroll down to follow his day.</span><span id="hint-move">Tap the ground to move ram.</span></p>
+    </section>
+    <section class="chapter" id="racks">
+      <h2 class="px">The racks<span class="seal" aria-hidden="true">算</span></h2>
+      <p class="sub">he seats the card and taps twice for luck. the fans say thank you</p>
+    </section>
+    <section class="chapter" id="wall">
+      <h2 class="px">The wall<span class="seal" aria-hidden="true">墙</span></h2>
+      <p class="sub">morning exercises, card in hand. it counts as a workout for both</p>
+    </section>
+    <section class="chapter" id="courtyard">
+      <h2 class="px">The courtyard<span class="seal" aria-hidden="true">茶</span></h2>
+      <p class="sub">tea at eleven. the card gets the warm knee</p>
+    </section>
+    <section class="chapter" id="bell">
+      <h2 class="px">The bell<span class="seal" aria-hidden="true">钟</span></h2>
+      <p class="sub">nobody asked him to ring it. nobody stops him either</p>
+    </section>
+    <section class="chapter" id="roof">
+      <h2 class="px">The roof<span class="seal" aria-hidden="true">顶</span></h2>
+      <p class="sub">rams are not allowed on the roof. this is a known issue</p>
+    </section>
+    <section class="chapter" id="embers">
+      <h2 class="px">The embers<span class="seal" aria-hidden="true">火</span></h2>
+      <p class="sub">one sweet potato for him. the card is on a diet</p>
+    </section>
+    <section class="chapter" id="goodnight">
+      <h2 class="px">Goodnight<span class="seal" aria-hidden="true">安</span></h2>
+      <div class="end">
+        <p class="sub">out of memory. try again tomorrow</p>
+        <button id="again" type="button">Start the day again</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="hud">
+    <span class="time"><span id="clock" title="Time in town" aria-label="Time in town">7:10 am</span><span id="shi" class="seal" aria-hidden="true">辰</span></span>
+    <span class="btns"><button id="roam" type="button" aria-pressed="false">Explore</button><button id="sound" type="button" aria-pressed="false">Sound off</button></span>
+  </div>
+  <nav id="rail" aria-label="Chapters">
+    <button type="button" data-i="0" aria-label="Morning" aria-current="true"></button>
+    <button type="button" data-i="1" aria-label="The racks"></button>
+    <button type="button" data-i="2" aria-label="The wall"></button>
+    <button type="button" data-i="3" aria-label="The courtyard"></button>
+    <button type="button" data-i="4" aria-label="The bell"></button>
+    <button type="button" data-i="5" aria-label="The roof"></button>
+    <button type="button" data-i="6" aria-label="The embers"></button>
+    <button type="button" data-i="7" aria-label="Goodnight"></button>
+  </nav>
+  <button id="cue" class="px" type="button" aria-label="Scroll down to the next chapter"><span>scroll<b> down</b></span>
+    <svg viewBox="-1 -1 11 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h3v3h3v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h3z" fill="#f5f5f0" stroke="#0b0b0b" stroke-width="1" paint-order="stroke"/></svg>
+  </button>
+  <div id="skip" aria-hidden="true"><span class="c">click</span><span class="t">tap</span> to hurry them along</div>
+  <div id="keys" aria-hidden="true"><div class="kc"><i></i><b>W</b><i></i><b>A</b><b>S</b><b>D</b></div><span class="px">move ram<small>arrow keys and clicks work too</small></span></div>
+  <p id="tip" class="sub"></p>
+  <button id="jump" class="px" type="button" aria-label="Hop">hop</button>
+  <div id="stick" role="img" aria-label="Drag to walk Ram around"><div id="knob"></div></div>
+
+  <p id="loading" class="note" role="status">Loading the town…</p>
+  <p id="nogl" class="note" hidden>This world needs JavaScript and WebGL to run.</p>
+</div>
+<noscript><style>#loading{display:none}#stage{background:#0b0b0b}</style><p class="note" style="color:#f5f5f0">This world needs JavaScript and WebGL to run.</p></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+if (!window.THREE) { document.getElementById('loading').hidden = true; document.getElementById('nogl').hidden = false; document.documentElement.classList.add('no-gl'); }
+</script>
+<script src="js/core.js"></script>
+<script src="js/ram.js"></script>
+<script src="js/guest.js"></script>
+<script src="js/town.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
