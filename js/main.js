@@ -241,10 +241,19 @@
   function ptrEnd(ev) { if (ptrs[ev.pointerId]) { delete ptrs[ev.pointerId]; nPtr = ptrList().length; } }
   window.addEventListener('pointerup', ptrEnd);
   window.addEventListener('pointercancel', ptrEnd);
+  // One turn of the wheel, or one swipe, moves exactly one scene on: nobody scrolls past a place by accident.
+  var wLocked = false, wLast = 0, wAcc = 0, wUntil = 0;
+  if (!TEST) document.documentElement.classList.add('snap');
   scroller.addEventListener('wheel', function (ev) {
-    if (!roam) return;
-    zoomBy(Math.exp(ev.deltaY * 0.0012));
+    if (roam) { zoomBy(Math.exp(ev.deltaY * 0.0012)); ev.preventDefault(); return; }
+    if (ev.ctrlKey) return;                                  // leave pinch-zoom of the page alone
     ev.preventDefault();
+    if (intro < 1) return;
+    var now = ev.timeStamp || performance.now(), gap = now - wLast; wLast = now;    // the event's own time, so a slow frame cannot split one gesture in two
+    if (wLocked) { if (gap < 170 || now < wUntil) return; wLocked = false; }      // the same gesture, or its momentum
+    if (gap > 260) wAcc = 0;
+    wAcc += ev.deltaY * (ev.deltaMode === 1 ? 32 : ev.deltaMode === 2 ? 400 : 1);
+    if (Math.abs(wAcc) >= 30) { goTo(Math.round(readScroll()) + (wAcc > 0 ? 1 : -1)); wAcc = 0; wLocked = true; wUntil = now + 900; }
   }, { passive: false });
 
   function stickMove(ev) {
@@ -436,7 +445,7 @@
     // where we are in the day
     var s = readScroll();
     var i = Math.min(N - 2, Math.floor(s)), f = s - i;
-    var e = PW.smooth(clamp((f - 0.04) / 0.92, 0, 1));
+    var e = PW.smooth(clamp((f - 0.27) / 0.46, 0, 1));
     var a = CH[i], b = CH[i + 1];
     var near = Math.round(s);
     if (first) { setChapter(near, true); if (intro < 1) introSetup(); }

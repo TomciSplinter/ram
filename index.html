@@ -184,6 +184,9 @@ html.touch #cue{font-size:1.15rem}
 /* the opening shot: nothing on screen but the land */
 #scroller>*,.hud,#rail,#stick,#jump,#cue{transition:opacity 1.2s}
 html.intro #scroller{overflow:hidden}
+html.snap #scroller{scroll-snap-type:y mandatory}
+html.snap .chapter{scroll-snap-align:start;scroll-snap-stop:always}
+html.snap.roam #scroller,html.snap.intro #scroller{scroll-snap-type:none}
 #skip{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;font:italic 500 .95rem/1 var(--pixel);letter-spacing:.02em;color:var(--paper);text-shadow:0 1px 10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .8s 1.6s;z-index:6}
 html.ready.intro #skip{opacity:.72}
 html.no-gl #skip{display:none}
