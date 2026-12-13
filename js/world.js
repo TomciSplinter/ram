@@ -45,7 +45,24 @@
     if (Math.abs(ax - WALL_X) < 2.5 && z > WALL_Z - 2.5 && z < WALL_S + 2.5 && Math.abs(z - GATE_Z) > 1.7) return false;
     return true;
   }
-  function floorY(x, z) { var b = bridgeAt(x, z); return b ? Math.max(b, groundY(x, z)) : groundY(x, z); }
+  /* paving, plinths and slabs that stand proud of the earth: he walks on top of them, not through them */
+  var PLATS = {}, PCELL = 6;
+  function addPlat(cx, cz, hw, hd, ax, az, top) {
+    var r = Math.hypot(hw, hd), p = { x: cx, z: cz, hw: hw + 0.04, hd: hd + 0.04, ax: ax, az: az, top: top };
+    for (var i = Math.floor((cx - r) / PCELL); i <= Math.floor((cx + r) / PCELL); i++) for (var j = Math.floor((cz - r) / PCELL); j <= Math.floor((cz + r) / PCELL); j++) {
+      var k = i + ',' + j; (PLATS[k] || (PLATS[k] = [])).push(p);
+    }
+  }
+  function floorY(x, z) {
+    var g = groundY(x, z), b = bridgeAt(x, z), l = PLATS[Math.floor(x / PCELL) + ',' + Math.floor(z / PCELL)];
+    if (b > g) g = b;
+    if (l) for (var i = 0; i < l.length; i++) {
+      var p = l[i]; if (p.top <= g) continue;
+      var dx = x - p.x, dz = z - p.z;
+      if (Math.abs(dx * p.ax + dz * p.az) <= p.hw && Math.abs(dz * p.ax - dx * p.az) <= p.hd) g = p.top;
+    }
+    return g;
+  }
   /* winter fields in strips and patches, seen from far above */
   var FIELDS = [0xb5a063, 0x94805f, 0xa6a06c, 0x8c7a5c, 0xbdb08a, 0x9a9a6e, 0xa88f66].map(function (h) { return new THREE.Color(h); });
   function fieldTint(c, x, z, fine) {
@@ -320,7 +337,7 @@
     var lampMat = new T.MeshBasicMaterial({ color: 0xffffff });
     var glowTex = PW.softDot(64, 0.2);
     var lanternMat = new T.MeshBasicMaterial({ color: 0xffffff });
-    var places = PW.buildPlaces({ B: B, LB: LB, C: C, rnd: rnd, scene: scene, pog: pog, groundY: groundY, floorY: floorY, col: col, blob: blob, cyl: cyl, box: box,
+    var places = PW.buildPlaces({ B: B, LB: LB, C: C, rnd: rnd, scene: scene, pog: pog, groundY: groundY, floorY: floorY, plat: addPlat, col: col, blob: blob, cyl: cyl, box: box,
       rodBetween: rodBetween, redLantern: redLantern, eaveRoof: eaveRoof, propMesh: propMesh, bamboo: bamboo, plate: plate, blk: blk, colliders: self.colliders,
       WATER_Y: WATER_Y, CANAL: CANAL, BRIDGES: BRIDGES, WALL_Z: WALL_Z, WALL_S: WALL_S, WALL_X: WALL_X, GATE_Z: GATE_Z, canalZ: canalZ, lampMat: lampMat, glowTex: glowTex, zzz: updateZzz, canWalk: canWalk });
 

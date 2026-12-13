@@ -501,7 +501,10 @@
     var hop = 0;
     if (this.hopT > 0) { this.hopT -= dt; hop = Math.sin(Math.PI * clamp(1 - this.hopT / (this.hopDur || 0.5), 0, 1)) * (this.hopH || 0.32); }
     if (this.state === 'free') {
-      root.position.set(this.x, env.groundY(this.x, this.z) + hop, this.z);
+      var gyT = env.groundY(this.x, this.z);                        // steps and kerbs are taken smoothly, not snapped
+      if (this.gy === undefined || Math.abs(gyT - this.gy) > 1.2) this.gy = gyT;
+      this.gy = damp(this.gy, gyT, 18, dt);
+      root.position.set(this.x, this.gy + hop, this.z);
       root.quaternion.setFromAxisAngle(Y_AXIS, this.yaw);
     } else {
       var e = PW.smoother(this.w), sp = this.spot;

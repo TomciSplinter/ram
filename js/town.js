@@ -20,7 +20,16 @@
     var dot = c.glowTex, out = { spots: [], fade: 0, nav: [] };
     function at(b) { return function (l) { return b.clone().multiply(l); }; }
     function Wp(b, x, y, z) { return new T.Vector3(x, y, z).applyMatrix4(b); }
-    function bx(w, h, d, m, color, mat, o) { o = o || {}; if (mat !== undefined) o.mat = mat; B.add(new T.BoxGeometry(w, h, d), m, color, o); }
+    function bx(w, h, d, m, color, mat, o) {
+      o = o || {}; if (mat !== undefined) o.mat = mat; B.add(new T.BoxGeometry(w, h, d), m, color, o);
+      if (h <= 0.75 && w >= 1.2 && d >= 1.2) {                     // a slab lying on the ground is something to stand on
+        var e = m.elements;
+        if (e[5] > 0.999 && Math.abs(Math.hypot(e[0], e[2]) - 1) < 0.02 && Math.hypot(e[12], e[14]) < 180) {
+          var top = e[13] + h / 2, g0 = groundY(e[12], e[14]);
+          if (top - g0 > 0.03 && top - g0 < 0.8 && e[13] - h / 2 - g0 < 0.12) c.plat(e[12], e[14], w / 2, d / 2, e[0], e[2], top);
+        }
+      }
+    }
     function cy(rt, rb, h, seg, m, color, mat, o) { o = o || {}; if (mat !== undefined) o.mat = mat; B.add(new T.CylinderGeometry(rt, rb, h, seg, 1), m, color, o); }
     function bl(x, y, z, rx, ry, rz, color, mat, yaw) { blob(x, y, z, rx, ry, rz, color, { ws: 9, hs: 6, mat: mat, yaw: yaw || 0 }); }
     function sprite(color, add) {

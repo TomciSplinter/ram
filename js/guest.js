@@ -139,7 +139,10 @@
     this.nod = damp(this.nod, 0, 3, dt);
 
     var s = Math.sin(this.phase), c = Math.cos(this.phase), m = this.moving, cw = this.carryW, gw = this.giveW;
-    this.root.position.set(this.x, env.groundY(this.x, this.z) + this.yOff, this.z);
+    var gyT = env.groundY(this.x, this.z);
+    if (this.gy === undefined || Math.abs(gyT - this.gy) > 1.2) this.gy = gyT;
+    this.gy = damp(this.gy, gyT, 18, dt);
+    this.root.position.set(this.x, this.gy + this.yOff, this.z);
     this.root.quaternion.setFromAxisAngle(Y_AXIS, this.yaw);
     this.pivot.position.y = HIP + Math.abs(s) * 0.03 * m;
     this.pivot.rotation.set(0.03 * m + 0.1 * this.nod, 0, s * 0.025 * m);
